@@ -1,9 +1,11 @@
 
 import 'package:flutter_appp/database/app_database.dart';
-import 'package:flutter_appp/database/todo.dart';
+import 'package:flutter_appp/database/todos.dart';
+
+
 
 abstract class AppRepository {
-  List<Todo> getList();
+  Future <List<Todo>> getList();
 }
 
 class AppRepositoryImplementation extends AppRepository {
@@ -12,5 +14,5 @@ class AppRepositoryImplementation extends AppRepository {
   AppRepositoryImplementation({required this.db});
 
   @override
-  List<Todo> getList() => db.getList();
+  Future <List<Todo>> getList() => db.getTodoList();
 }

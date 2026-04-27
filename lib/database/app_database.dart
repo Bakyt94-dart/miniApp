@@ -1,26 +1,44 @@
+import 'dart:io';
 
-import 'package:flutter_appp/database/todo.dart';
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_appp/database/todos.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:path/path.dart' as p;
+part 'app_database.g.dart';
 
-class AppDatabase {
-  List<Todo> _todoList = [
-    Todo(id: 1, title: "Купить абонемент в зал", date: "01.09.2025", isDone: false),
-    Todo(id: 2, title: "Прочитать книгу Война и Мир", date: "12.12.2025", isDone: true),
-    Todo(id: 3, title: "Изучить английский", date: "01.01.2026", isDone: true),
-    Todo(id: 4, title: "Изучить flutter", date: "02.03.2025", isDone: false),
-    ];
-    //CRUD
+@DriftDatabase(tables: [Todos])
+class AppDatabase extends _$AppDatabase {
+  AppDatabase() : super(_openConnection());
 
-    //READ
-    List<Todo> getList() {
-      return _todoList;
-    }
+  @override
+  int get schemaVersion => 1;
 
-    //CREATE
-    void addTodo(Todo todo) {
-      _todoList.add(todo);
-    }
+  //READ
+  Future <List<Todo>> getTodoList() {
+    return select(todos).get();
+  }
 
-    //UPDATE
+  //CREATE 
+  Future <int> insertTodo(TodosCompanion todo) {
+    return into(todos).insert(todo);
+  }
+  
+  //UPDATE
+   Future<int> updateTodo(int id, TodosCompanion todo) {
+   return (update(todos)..where((t) => t.id.equals(id))).write(todo);
+ }
 
-    //DELETE
+  //DELETE
+   Future<int> deleteTodo(int id) {
+   return (delete(todos)..where((t) => t.id.equals(id))).go();
+ } 
+}
+
+LazyDatabase _openConnection() {
+  return LazyDatabase(() async {
+    final dbFolder = await getApplicationCacheDirectory();
+    final file = File(p.join(dbFolder.path, 'app.db'));
+    return NativeDatabase(file);
+  });
 }

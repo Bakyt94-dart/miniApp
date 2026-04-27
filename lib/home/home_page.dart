@@ -5,9 +5,12 @@ import 'package:flutter_appp/database/app_database.dart';
 import 'package:flutter_appp/database/app_repository.dart';
 import 'package:flutter_appp/home/home_state.dart';
 import 'package:flutter_appp/home/home_view_model.dart';
+import 'package:flutter_appp/main.dart';
 import 'package:flutter_appp/setting/settings_page.dart';
 import 'dart:math';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
+
 
 
 class MyHomePage extends StatefulWidget {
@@ -39,8 +42,7 @@ class _MyHomePageState extends State<MyHomePage> {
     super.initState();
     print("HomePage - initState");
     
-    final db = AppDatabase();
-    final repo = AppRepositoryImplementation(db: db);
+    final repo = AppRepositoryImplementation(db: appDatabase);
     vm = HomeViewModel(repo: repo);
     vm.getList();
 
@@ -67,7 +69,7 @@ class _MyHomePageState extends State<MyHomePage> {
                 children: 
                 [Padding(padding: .all(100)),
                   Text("У вас нет задач"),
-                TextButton(onPressed: () => (), child: Text("Добавить"))
+                TextButton(onPressed: _navigateToAddPage, child: Text("Добавить"))
                 ]));
             } else {
               return Scaffold(
@@ -135,6 +137,7 @@ class _MyHomePageState extends State<MyHomePage> {
 
   Future _navigateToAddPage() async {
    final result = await Navigator.push(context, MaterialPageRoute(builder: (_) => const AddPage()));
+   vm.getList();
    if (result != null) {
     print("Текст со второго экрана: $result");
    }
