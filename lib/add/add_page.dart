@@ -1,134 +1,125 @@
 
 import 'package:flutter/material.dart';
-import 'dart:async';
+import 'package:flutter_appp/add/add_page.dart' as _textEditingController;
 import 'package:flutter_appp/database/app_database.dart';
+import 'package:flutter_appp/database/local_database.dart';
 import 'package:flutter_appp/main.dart';
+import 'package:drift/drift.dart' hide Column;
 
 
-class AddPage extends StatefulWidget{
+class AddPage extends StatefulWidget {
   const AddPage({super.key});
 
   @override
-  State<StatefulWidget> createState() => _AddPage();
+  State<AddPage> createState() => _AddPageState();
 }
 
-class _AddPage extends State<AddPage> {
-  TextEditingController _textEditingController = TextEditingController();
-  String message = "";
+class _AddPageState extends State<AddPage> {
+  final _textEditingController = TextEditingController();
   bool isMessageVisible = false;
+  String message = "";
 
-  @override
-  void initState() {
-    // TODO: implement initState
-    super.initState();
-    
-  }
-
-  @override
-  void didChangeDependencies() {
-    // TODO: implement didChangeDependencies
-    super.didChangeDependencies();
-    print("AddPage - didChangeDependencies");
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    print("AddPage - build");
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        title: Text("Добавить задачу"),
-      ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: .center,
-          children: [
-            TextField(
-              controller: _textEditingController,
-              decoration: InputDecoration(
-                border: OutlineInputBorder(), 
-                label: Text("Введите название задачи")
-                )
-              ),
-            Visibility(child: Text(message, style: TextStyle(color: Colors.red)), visible: isMessageVisible),
-            TextButton(onPressed: () => _saveTodo(), child: Text("Сохранить"))
-          ],
-        ),
-      )
-    );
-  }
-
-  void _saveTodo() {
-    
-    String title = _textEditingController.text;
+  void _saveTodo() async {
+    String title = _textEditingController.text.trim();
 
     try {
       if (title.length < 3) {
         throw TextFieldLengthException("min symbols = 3");
       } else if (title.length > 50) {
         throw TextFieldLengthException("max symbols = 50");
-      } else {
-        appDatabase.insertTodo(TodosCompanion.insert(title: _textEditingController.text, date: DateTime.now().toString(), test: ""));
-        Navigator.pop(context, _textEditingController.text);
-        setState(() {
-          isMessageVisible = !isMessageVisible;
-          message = "";
-        });
       }
-    } catch (e, backtrace) {
-      // print("$backtrace");
+
+      final allTodos = await appDatabase.select(appDatabase.todos).get();
       
-      if (e.toString() == "min symbols = 3") {
-        setState(() {
-        if (!message.isEmpty) {
-          message = "Должно быть минимум 3 символа";
-        }else {
-          isMessageVisible = !isMessageVisible;
-          message = "Должно быть минимум 3 символа";
-        }
-      });
-      } else {
-        setState(() {
-        if (!message.isEmpty) {
-          message = "Должно быть максимум 50 символов";
-        } else {
-          isMessageVisible = !isMessageVisible;
-          message = "Должно быть максимум 50 символов";
-        }
-      });
+      final bool exists = allTodos.any(
+        (todo) => todo.title.toLowerCase() == title.toLowerCase()
+      );
+
+      if (exists) {
+        throw LocalDatabaseException("Такая задача уже есть");
       }
+
+      await appDatabase.insertTodo(TodosCompanion.insert(
+        title: title,
+        date: DateTime.now().toString(),
+        test: '', 
+      ));
+
+      if (mounted) {
+        Navigator.pop(context, title);
+      }
+
+    } catch (e) {
+      
+      setState(() {
+        message = e.toString();
+        isMessageVisible = true;
+      });
     }
   }
 
   @override
-  void didUpdateWidget(covariant AddPage oldWidget) {
-    // TODO: implement didUpdateWidget
-    super.didUpdateWidget(oldWidget);
-    print("AddPage - didUpdateWidget");
-  }
-
-  @override
-  void deactivate() {
-    // TODO: implement deactivate
-    super.deactivate();
-    print("AddPage - deactivate");
-  }
-
-  @override
   void dispose() {
-    // TODO: implement dispose
-    super.dispose();
-    print("AddPage - dispose");
     _textEditingController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("Add Task"),
+        centerTitle: true,
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(20.0),
+        child: Column(
+          children: [
+            TextField(
+              controller: _textEditingController,
+              decoration: const InputDecoration(
+                hintText: "Enter task name...",
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 10),
+            
+            Visibility(
+              visible: isMessageVisible,
+              child: Text(
+                message,
+                style: const TextStyle(color: Colors.red, fontSize: 16),
+              ),
+            ),
+            
+            const Spacer(),
+            
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: ElevatedButton(
+                onPressed: _saveTodo,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.blue,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                child: const Text("Save Task"),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
 class TextFieldLengthException implements Exception {
   final String message;
-
   TextFieldLengthException(this.message);
 
-  String toString() {
-    return message;
-  }
+  @override
+  String toString() => message;
 }

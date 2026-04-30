@@ -5,7 +5,6 @@ class AddState {
 
   const AddState({required this.isSucceed, required this.isInitial});
 
-//состояние по умалспниию
   factory AddState.initial() => const AddState(isSucceed: false, isInitial: true);
 
   AddState copyWith({
