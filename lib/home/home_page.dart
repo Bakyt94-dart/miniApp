@@ -1,5 +1,6 @@
-
+import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_appp/add/add_page.dart';
 import 'package:flutter_appp/database/app_database.dart';
 import 'package:flutter_appp/database/app_repository.dart';
@@ -7,11 +8,6 @@ import 'package:flutter_appp/home/home_state.dart';
 import 'package:flutter_appp/home/home_view_model.dart';
 import 'package:flutter_appp/main.dart';
 import 'package:flutter_appp/setting/settings_page.dart';
-import 'dart:math';
-import 'package:flutter_bloc/flutter_bloc.dart';
-
-
-
 
 class MyHomePage extends StatefulWidget {
   const MyHomePage({super.key, required this.title});
@@ -24,161 +20,157 @@ class MyHomePage extends StatefulWidget {
 class _MyHomePageState extends State<MyHomePage> {
   late final HomeViewModel vm;
 
-  int _counter = 0;
-  bool isVisible = true;
-  Color containerColor = Colors.blue;
-  List<Color> colorList = [Colors.red, Colors.blue, Colors.black, Colors.yellow, Colors.green];
-  AppDatabase db = AppDatabase();
-
-  void _incrementCounter() {
-    setState(() {
-      _counter++;
-    });
-  }
-
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
-    print("HomePage - initState");
-    
     final repo = AppRepositoryImplementation(db: appDatabase);
     vm = HomeViewModel(repo: repo);
     vm.getList();
-
-  }
-
-  @override
-  void didChangeDependencies() {
-    // TODO: implement didChangeDependencies
-    super.didChangeDependencies();
-    print("HomePage - didChangeDependencies");
   }
 
   @override
   Widget build(BuildContext context) {
-    print("HomePage - build");
     return BlocProvider.value(
       value: vm,
       child: Scaffold(
+        backgroundColor: const Color(0xFFF8F9FA),
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          elevation: 0,
+          centerTitle: true,
+          title: Text(
+            widget.title,
+            style: const TextStyle(
+              color: Colors.black,
+              fontWeight: FontWeight.bold,
+              fontSize: 20,
+            ),
+          ),
+          actions: [
+            IconButton(
+              onPressed: _navigateToSettingsPage,
+              icon: const Icon(Icons.settings, color: Colors.grey),
+            )
+          ],
+        ),
         body: BlocBuilder<HomeViewModel, HomeState>(
           builder: (context, state) {
             if (state.isEmpty) {
-              return Center(child: 
-              Column(
-                children: 
-                [Padding(padding: .all(100)),
-                  Text("У вас нет задач"),
-                TextButton(onPressed: _navigateToAddPage, child: Text("Добавить"))
-                ]));
+              return _buildEmptyState();
             } else {
-              return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        title: Text(widget.title),
-        actions: [
-          IconButton(onPressed: _navigateToSettingsPage, icon: Icon(Icons.settings))
-        ],
-      ),
-      body: Center(
-        child: ListView.builder(
-          itemCount: state.items.length,
-          itemBuilder: (context, index) {
-            final todo = state.items[index];
-            return ListTile(title: Text(todo.title));
-          }
-        )
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _navigateToAddPage,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
-      ),
-    );
+              return ListView.builder(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                itemCount: state.items.length,
+                itemBuilder: (context, index) {
+                  final todo = state.items[index];
+                  return _buildTaskCard(todo);
+                },
+              );
             }
           },
-        ) ,
+        ),
+        floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+        floatingActionButton: Container(
+          width: MediaQuery.of(context).size.width * 0.9,
+          height: 56,
+          child: FloatingActionButton.extended(
+            onPressed: _navigateToAddPage,
+            backgroundColor: const Color(0xFF007AFF), // Акцентный синий
+            elevation: 2,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            label: const Text(
+              "+ Добавить задачу",
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ),
       ),
-      );
+    );
   }
 
-  // @override
-  // Widget build(BuildContext context) {
-  //   print("HomePage - build");
-  //   return Scaffold(
-  //     appBar: AppBar(
-  //       backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-  //       title: Text(widget.title),
-  //     ),
-  //     body: Center(
-  //       child: Column(
-  //         mainAxisAlignment: .center,
-  //         children: [
-  //           Visibility(
-  //             visible: isVisible,
-  //             child: const Text('You have pushed the button this many times:')
-  //           ),
-  //           Text(
-  //             '$_counter',
-  //             style: Theme.of(context).textTheme.headlineMedium,
-  //           ),
-  //           Container(width: 200, height: 100, color: containerColor),
-  //           TextButton(onPressed: _updateUI, child: Text("Test"))
-  //         ],
-  //       ),
-  //     ),
-  //     floatingActionButton: FloatingActionButton(
-  //       onPressed: _incrementCounter,
-  //       tooltip: 'Increment',
-  //       child: const Icon(Icons.add),
-  //     ),
-  //   );
-  // }
+  Widget _buildTaskCard(todo) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF007AFF), 
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            todo.isDone ? Icons.check_box : Icons.check_box_outline_blank,
+            color: Colors.white,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  todo.title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Row(
+                  children: [
+                    Icon(Icons.calendar_today, color: Colors.white70, size: 12),
+                    SizedBox(width: 4),
+                    Text(
+                      "14.09.26", 
+                      style: TextStyle(color: Colors.white70, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
-  Future _navigateToAddPage() async {
-   final result = await Navigator.push(context, MaterialPageRoute(builder: (_) => const AddPage()));
-   vm.getList();
-   if (result != null) {
-    print("Текст со второго экрана: $result");
-   }
+  Widget _buildEmptyState() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Text(
+            "У вас нет задач",
+            style: TextStyle(fontSize: 18, color: Colors.grey),
+          ),
+          const SizedBox(height: 16),
+          TextButton(
+            onPressed: _navigateToAddPage,
+            style: TextButton.styleFrom(foregroundColor: const Color(0xFF007AFF)),
+            child: const Text("Добавить первую задачу", style: TextStyle(fontSize: 16)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _navigateToAddPage() async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const AddPage()),
+    );
+    vm.getList();
+    if (result != null) {
+      print("Новая задача: $result");
+    }
   }
 
   void _navigateToSettingsPage() {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => SettingsPage()));
-  }
-
-  void _updateUI() {
-    setState(() {
-      isVisible = !isVisible;
-      containerColor = colorList[Random().nextInt(colorList.length)];
-    });
-    print("isVisible: $isVisible");
-  }
-
-  @override
-  void didUpdateWidget(covariant MyHomePage oldWidget) {
-    // TODO: implement didUpdateWidget
-    super.didUpdateWidget(oldWidget);
-    print("HomePage - didUpdateWidget");
-  }
-
-  @override
-  void deactivate() {
-    // TODO: implement deactivate
-    super.deactivate();
-    print("HomePage - deactivate");
-  }
-
-  @override
-  void dispose() {
-    // TODO: implement dispose
-    super.dispose();
-    print("HomePage - dispose");
-  }
-}
-
-extension on Random {
-  void nextInt(int lenth) {
-
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const SettingsPage()),
+    );
   }
 }

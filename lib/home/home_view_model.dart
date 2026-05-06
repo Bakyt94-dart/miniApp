@@ -12,14 +12,10 @@ class HomeViewModel extends Cubit<HomeState>{
 
   Future<void> getList() async {
     try {
-      //ждем список
       final items = await repo.getList();
-      //проверяем пустой ли список
       if (items.isEmpty) {
-        //если пусто, нужно нарисовать пустой экран с кнопкой добавить
         emit(state.copyWith(isEmpty: true));
       } else {
-        //если список не пустой, то нарисовать список с задачами
         emit(state.copyWith(items: items, isEmpty: false));
       }
     } catch (e) {
